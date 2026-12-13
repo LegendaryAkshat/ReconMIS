@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 
 from .engine import Engine
+from .dashboard import render
 from .compiler import compile_rules
 from .rules import HEADER, execute, store_records
 from .ledger import load
@@ -56,6 +57,7 @@ def run(folder: Path, output: Path, compiled=None):
         write_csv(stage / "exceptions.csv", EXCEPTIONS, result.exceptions)
         write_json(stage / "mis_summary.json", summary)
         write_json(stage / "bank_bridge.json", checks)
+        render(stage / "dashboard.html", books, result, summary, checks)
         persist(stage / "reconmis.sqlite3", books, result, summary)
         if compiled:
             version, plan = compiled

@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>ReconMIS · Monthly close</title>
+<style>
+:root{--ink:#142e38;--slate:#546a73;--deep:#102f38;--green:#04796d;--light:#ddf3ed;--edge:#dce4e6;--gold:#a54f0e;--orange:#fff0dc;--shadow:0 2px 3px #25444f05}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7f8;color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit;background:white;border:1px solid #cddadc;border-radius:7px;padding:9px 14px}
+button,select{cursor:pointer;font-weight:600}
+button:hover{background:#edf6f5;color:#00594f}
+:focus-visible{outline:3px solid #d9a040;outline-offset:2px}
+.wrap{max-width:1416px;margin:auto;padding:0 4.3%}
+header{background:var(--deep);color:#fff}
+header .wrap,.brand,nav,.line,.tools,.end,.legend{display:flex;align-items:center;gap:14px}
+header .wrap{min-height:68px;gap:6%}
+.brand{font-size:22px;font-weight:650;letter-spacing:-.8px;gap:10px}
+.brand svg{width:30px;height:30px}
+nav{gap:25px;align-self:stretch}
+nav button{padding:0 2px;background:none;border:0;color:#c2d4d9;font-size:14px;border-radius:0;font-weight:500;border-bottom:3px solid transparent;padding-top:3px}
+nav button:hover,nav button.on{background:none;color:white;border-color:#5de1bf}
+header small{margin-left:auto;color:#c2d4d9;font-size:12px;letter-spacing:.03em}
+header small:before{content:"";background:#6ddabe;display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px}
+main.wrap{padding-top:26px;padding-bottom:30px}
+h1,h2,h3,p{margin:0}
+h1{font-size:30px;letter-spacing:-1.1px;line-height:1.25;font-weight:650}
+h2{font-size:18px;letter-spacing:-.45px;font-weight:650}
+h3{font-size:14px;font-weight:600}
+.sub,.muted,small{color:var(--slate);font-size:13px}
+.sub{margin-top:5px}
+.line{justify-content:space-between}
+#intro{margin-bottom:22px}
+#month{font-weight:600;min-width:168px}
+#notice:empty{display:none}
+#notice{background:var(--orange);padding:12px;margin-bottom:14px}
+.grid{display:grid;gap:16px;margin-bottom:16px}
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+.panel,.tile{background:white;border:1px solid var(--edge);border-radius:12px;box-shadow:var(--shadow);min-width:0}
+.tile{padding:19px 20px}
+.tile h3{color:var(--slate);display:flex;justify-content:space-between}
+.value{font-weight:650;font-size:clamp(18px,1.75vw,26px);letter-spacing:-.65px;margin:8px 0 6px;white-space:nowrap}
+.hero{color:white;background:var(--deep);border-color:var(--deep)}
+.hero h3,.hero small{color:#c4dadd}
+.hero strong{color:#70e4c6}
+.down{color:#b24932}
+.up{color:var(--green)}
+.middle{grid-template-columns:1.13fr 1fr}
+.panel{overflow:hidden;margin-bottom:16px}
+.grid .panel{margin:0}
+.pad{padding:20px 22px}
+.trend{width:100%;display:block;margin:3px auto 0}
+.legend{gap:18px;font-size:12px;color:var(--slate);flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.rank{display:flex;align-items:center;gap:14px;margin-top:15px}
+.rank>span{color:#71858d;font-size:12px}
+.rank>div{flex:1}
+.rank .line{font-size:13px;font-weight:500;gap:5px}
+.track{height:4px;background:#eff3f4;border-radius:4px;margin-top:6px}
+.track div{height:100%;background:#26988b;border-radius:4px}
+.link{border:0;color:var(--green);background:none;font-weight:600;padding:4px;white-space:nowrap}
+.link:hover{text-decoration:underline}
+.pill{display:inline-block;font-size:12px;font-weight:600;line-height:1.4;border-radius:5px;padding:4px 8px;background:var(--orange);color:var(--gold);white-space:nowrap}
+.duplicate{background:#fae7eb;color:#9f354e}
+.unmatched,.neutral{color:#385e84;background:#e8f0f9}
+.ok{background:var(--light);color:#05695c}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+th,td{padding:13px 20px;border-top:1px solid #e6ebed}
+th{font-weight:600;font-size:12px;color:#4f666f;background:#f8fafb}
+td:last-child{padding-right:22px}
+tr[data-key]:hover{background:#f4faf9;cursor:pointer}
+.scroll{overflow:auto}
+.num{text-align:right;white-space:nowrap}
+.nowrap{white-space:nowrap}
+.zero{padding:22px;color:var(--slate);text-align:center}
+.detail{line-height:1.55;overflow-wrap:anywhere}
+#search{min-width:285px;width:100%}
+#filters{margin-bottom:16px}
+footer{margin-top:26px;font-size:12px;color:var(--slate)}
+dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(645px,100%);height:100dvh;max-height:none;max-width:none;color:var(--ink);padding:0;border:none}
+dialog::backdrop{background:#0b253660}
+dialog .stick{background:white;position:sticky;top:0;border-bottom:1px solid var(--edge)}
+dialog article{padding:15px 0;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
+dialog article p{margin-top:6px}
+dialog .selected{background:#ecfaf7;padding:16px;border:1px solid #ace1d5;border-radius:9px;margin-bottom:15px}
+dialog .flag{background:#fff6e8;padding:12px;margin-top:8px;border-radius:6px}
+.dialogtitle{margin-top:24px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--slate)}
+#close{font-size:22px;padding:0 10px}
+@media(max-width:1050px){header small{display:none}.wrap{padding:0 3%}.tile{padding:16px}.middle{grid-template-columns:1fr 1fr}.legend{gap:9px}.rank .line{font-size:12px}}
+@media(max-width:880px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.middle{grid-template-columns:1fr}.value{font-size:23px}.trend{max-width:550px}header .wrap{flex-direction:column;align-items:start;padding-top:12px}nav{gap:20px;overflow:auto}nav button{font-size:13px;padding:12px 0;white-space:nowrap}.tools{flex-wrap:wrap}.pad{padding:16px}.rank .line{font-size:13px}.detail{min-width:230px}}
+@media(max-width:560px){.wrap{padding:0 14px}.grid{gap:10px}.tile{padding:12px 10px}.tile h3,small,.sub{font-size:12px}.value{font-size:clamp(14px,4.1vw,21px)}h1{font-size:25px}h2{font-size:16px}#intro,.stack{flex-direction:column;align-items:stretch}.legend{margin-top:7px}.line{gap:7px}.tools>*{flex:1}nav{gap:15px}.brand{font-size:19px}th,td{padding:12px}.tile h3{min-height:34px}main.wrap{padding-top:19px}}
+@media print{header,button,footer,#filters{display:none!important}.panel,.tile{break-inside:avoid}body{background:white}.hero,.hero h3,.hero small,.hero strong{background:white;color:black}*{print-color-adjust:exact}}
+@media(max-width:650px){
+  .scroll table,.scroll tbody{display:block}
+  .scroll thead{display:none}
+  .scroll tr{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;padding:14px 16px;border-top:1px solid var(--edge)}
+  .scroll td{border:0;padding:0;min-width:0}
+  .scroll .detail{width:100%;order:2}
+  .scroll .num{font-weight:600;margin-left:auto}
+  .scroll td:first-child{overflow-wrap:anywhere}
+  .trend text{font-size:16px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" rx="8" width="30" height="30" fill="#62dfc2"/><path d="M8 11h15l-4-4M24 21H9l4 4M8 16h16" stroke="#10333a" stroke-width="2.5" fill="none" stroke-linejoin="round"/></svg>ReconMIS</div>
+<nav aria-label="Sections"><button>Overview</button><button>Exceptions</button><button>Cash bridge</button><button>Transaction trail</button></nav>
+<small>Offline report</small>
+</div></header>
+<main class="wrap">
+<div class="line" id="intro"><div><h1 id="title"></h1><p class="sub" id="caption"></p></div>
+<div class="tools"><select id="month" aria-label="Reporting month"></select><button id="print">Print</button></div></div>
+<div id="notice"></div>
+<div id="filters" class="tools" hidden><input type="search" id="search" aria-label="Find records" placeholder="Search ID, party or reference"><select id="type" aria-label="Filter records"></select></div>
+<section id="body"></section>
+<footer class="line"><span>ReconMIS &nbsp; / &nbsp; Confidential financial report</span><span>All amounts in INR</span></footer>
+</main>
+<dialog id="drawer" aria-labelledby="drawerTitle"><div class="line pad stick"><h2 id="drawerTitle">Settlement details</h2><button id="close" aria-label="Close">×</button></div><div class="pad" id="contents"></div></dialog>
+<script type="application/json" id="data">__PAYLOAD__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {summary,bridge,records,links,issues,warnings}=JSON.parse($('data').textContent);
+$('data').remove();
+const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2}).format(n);
+const fmt=(m,format='long')=>new Date(m+'-01T00:00:00').toLocaleString('en-IN',{month:format,year:'numeric'});
+const months=Object.keys(summary);
+const groups=new Map(), membership=new Map(), flagged=new Map(),key=(s,id)=>s+':'+id;
+const entry=(r,side)=>key(r[side+'_source'],r[side+'_id']);
+for(const r of links){
+  if(!groups.has(r.match_id))groups.set(r.match_id,{keys:new Set(),edges:[]});
+  const g=groups.get(r.match_id);
+  g.edges.push(r);
+  for(const side of ['left','right']){
+    const k=entry(r,side);g.keys.add(k);membership.set(k,r.match_id);
+  }
+}
+for(const e of issues)flagged.set(key(e.source,e.record_id),e);
+const nav=[...document.querySelectorAll('nav button')];
+let page=0,month=months.at(-1),limit=50;
+$('month').innerHTML=months.map(m=>`<option value="${m}">${fmt(m)}</option>`).join('');
+$('month').value=month;
+$('notice').textContent=warnings.join(' · ');
+const names={sap:'SAP',bank:'Bank',tally:'Tally',amount_mismatch:'Amount mismatch',needs_review:'Needs review',duplicate:'Duplicate',unmatched:'Unmatched'};
+const badge=t=>`<span class="pill ${t}">${names[t]||t}</span>`;
+const tile=(label,value,hint,extra='',color='')=>`<div class="tile ${extra}"><h3>${label}</h3><div class="value ${color}">${value}</div><small>${hint}</small></div>`;
+const table=(heads,rows)=>`<div class="scroll"><table><thead><tr>${heads.map(h=>`<th class="${h[0]=='#'?'num':''}">${h.replace(/^#/,'')}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+const openKey=k=>`<button class="link" data-key="${esc(k)}">${esc(records[k].id)} ↗</button>`;
+function trend(){
+  const colors=['#087f74','#8cbab8','#d88e32'],fields=['revenue','expenses','net_cash_flow'];
+  const values=months.flatMap(m=>fields.map(k=>summary[m][k]/1e7));
+  const step=Math.max(.01,Math.ceil((Math.max(0,...values)-Math.min(0,...values))/4*10)/10);
+  const top=Math.ceil(Math.max(0,...values)/step),low=Math.floor(Math.min(0,...values)/step);
+  const height=190/Math.max(1,top-low),y=n=>20+(top-n/step)*height;
+  const interval=473/months.length,width=Math.min(30,interval/4.3);
+  let svg='';
+  for(let j=low;j<=top;j++){
+    svg+=`<text x="41" y="${y(j*step)+4}" text-anchor="end">${+(j*step).toFixed(2)}</text><path stroke="${j?'#e5ebed':'#a7bbbf'}" d="M51 ${y(j*step)}H530"/>`;
+  }
+  months.forEach((m,j)=>{
+    const x=51+(j+.5)*interval;
+    fields.forEach((k,i)=>{
+      const n=summary[m][k],a=y(n/1e7);
+      svg+=`<rect x="${x+(i-1)*(width+3)-width/2}" y="${Math.min(a,y(0))}" width="${width}" height="${Math.max(.7,Math.abs(a-y(0)))}" rx="3" fill="${colors[i]}"><title>${fmt(m)} · ${k.replaceAll('_',' ')} · ${money(n)}</title></rect>`;
+    });
+    svg+=`<text x="${x}" y="239" text-anchor="middle" font-weight="${m===month?700:400}" fill="${m===month?'#00665d':'#58707a'}">${fmt(m,'short')}</text>`;
+  });
+  return `<div class="panel pad"><div class="line stack"><h2>Monthly trend</h2><div class="legend">${['Revenue','Expenses','Net cash flow'].map((label,i)=>`<span><i style="background:${colors[i]}"></i>${label}</span>`).join('')}</div></div>
+  <p class="sub">₹ crore</p><svg class="trend" viewBox="0 0 542 250" role="img" aria-label="Monthly revenue, expenses and net cash flow in crore rupees" font-size="12" fill="#576f79">${svg}</svg></div>`;
+}
+function overview(r,exceptions){
+  const previous=summary[months[months.indexOf(month)-1]];
+  const delta=(k,fallback)=>previous&&previous[k]?((r[k]/previous[k]-1)*100).toFixed(1)+'% vs prior month':fallback;
+  const vendors=r.top_5_vendors.map(({vendor,net_amount},i)=>`<div class="rank"><span>0${i+1}</span><div><div class="line"><span>${esc(vendor)}</span><b>${money(net_amount)}</b></div><div class="track"><div style="width:${net_amount/r.top_5_vendors[0].net_amount*100}%"></div></div></div></div>`).join('');
+  const check=bridge[month];
+  return `<div class="grid tiles">
+  ${tile('Closing bank balance',money(r.closing_bank_balance),`<strong>${money(check.unexplained)}</strong> unexplained`,'hero')}
+  ${tile('Revenue',money(r.revenue),delta('revenue','Sales before GST'))}
+  ${tile('Expenses',money(r.expenses),delta('expenses','Purchases before GST'))}
+  ${tile('Net cash flow',money(r.net_cash_flow),'Bank credits less debits','',r.net_cash_flow<0?'down':'up')}</div>
+  <div class="grid middle">${trend()}<div class="panel pad"><h2>Top five vendors</h2><p class="sub">Ranked by net purchases before GST</p>${vendors||'<p class="zero">No purchases</p>'}</div></div>
+  <div class="grid tiles">${tile('Receivables',money(r.receivables_outstanding),'Open sales invoices')+
+    tile('Payables',money(r.payables_outstanding),'Open purchase invoices')+
+    tile('Unreconciled bank lines',r.unreconciled_count,'From this month at close')+
+    tile('Unreconciled amount',money(r.unreconciled_amount),'Absolute bank amounts')}</div>
+  ${issuePanel(exceptions,true)}`;
+}
+function issuePanel(entries,overview=false){
+  const rows=entries.slice(0,overview?4:limit).map(e=>{
+    const k=key(e.source,e.record_id),r=records[k];
+    return `<tr data-key="${esc(k)}"><td>${names[e.source]}</td><td>${openKey(k)}</td><td>${badge(e.exception_type)}</td><td class="num">${money(r.amount)}</td><td class="detail">${esc(e.note)}</td></tr>`;
+  });
+  return `<div class="panel"><div class="line pad"><h2>Exceptions · ${entries.length}</h2>${overview?'<button class="link" data-section="1">View all →</button>':'<small>Select a record to inspect evidence</small>'}</div>${rows.length?table(['Source','Record','Issue','#Amount','Review note'],rows):'<p class="zero">No matching exceptions</p>'}</div>`;
+}
+function cash(){
+  const c=bridge[month];
+  const rows=c.adjustments.map(a=>{
+    const keys=Array.from(groups.get(a.group)?.keys||[]).filter(k=>a.records.includes(records[k].id));
+    if(!keys.length)for(const id of a.records)for(const s of ['tally','bank'])if(records[key(s,id)])keys.push(key(s,id));
+    const reason=keys.map(k=>flagged.get(k)).find(Boolean)?.note|| (a.group==='opening'?'Opening difference':'Settlement crosses the reporting cutoff.');
+    return `<tr><td>${keys.slice(0,4).map(openKey).join(' ')||'Opening'}</td><td class="detail">${esc(reason)}</td><td class="num">${money(a.amount)}</td></tr>`;
+  });
+  return `<div class="grid tiles">${tile('Book balance',money(c.book),'All vouchers to date')+
+    tile('Net adjustments',money(c.adjustments.reduce((n,a)=>n+Math.round(a.amount*100),0)/100),'Sum of signed differences')+
+    tile('Bank statement',money(c.bank),'Closing balance')+
+    tile('Unexplained',money(c.unexplained),'After adjustments','hero')}</div>
+    <div class="panel"><div class="pad"><h2>Open differences · ${rows.length}</h2><p class="sub">Add the signed amounts to the book balance. Timing items clear when the other side posts.</p></div>
+    ${table(['Related records','Explanation','#Adjustment'],rows)}</div>`;
+}
+function trail(entries){
+  const rows=entries.slice(0,limit).map(([k,r])=>`<tr data-key="${esc(k)}"><td class="nowrap">${r.day}</td><td>${names[r.source]}</td><td>${openKey(k)}</td><td class="detail">${esc(r.title)}</td><td class="num">${money(r.amount)}</td><td>${flagged.has(k)?badge(flagged.get(k).exception_type):membership.has(k)?`<span class="pill ok">${membership.get(k)}</span>`:'Open'}</td></tr>`);
+  return `<div class="panel"><div class="line pad"><h2>Records · ${entries.length}</h2><small>Gross invoices and signed cash</small></div>${rows.length?table(['Date','Source','Record','Party or description','#Amount','Status'],rows):'<p class="zero">No matching records</p>'}</div>`;
+}
+function draw(){
+  const query=$('search').value.trim().toLowerCase(),filter=$('type').value;
+  const hit=(k)=>[...Object.values(records[k]),membership.get(k),flagged.get(k)?.note].join(' ').toLowerCase().includes(query);
+  const current=r=>r.day.startsWith(month);
+  const selected=issues.filter(e=>current(records[key(e.source,e.record_id)]));
+  const entries=page===1?selected.filter(e=>(!filter||e.exception_type===filter)&&hit(key(e.source,e.record_id))):
+    page===3?Object.entries(records).filter(([k,r])=>(current(r)||query)&&(!filter||r.source===filter)&&hit(k)).sort((a,b)=>a[1].day.localeCompare(b[1].day)):[];
+  $('body').innerHTML=[()=>overview(summary[month],selected),()=>issuePanel(entries),cash,()=>trail(entries)][page]();
+  if(entries.length>limit)$('body').insertAdjacentHTML('beforeend','<button id="more">Show more records</button>');
+}
+function selectPage(n){
+  page=n;limit=50;
+  nav.forEach((b,i)=>{b.classList.toggle('on',i===page);b.setAttribute('aria-pressed',i===page)});
+  $('title').textContent=['Financial overview','Exception review','Book to bank','Transaction trail'][page];
+  $('caption').textContent=['Monthly performance and outstanding balances','Review the source entry and its related transactions','How the ledger reconciles to the bank statement','Search across all dates by ID, party, reference or group. Clear search to return to the selected month.'][page];
+  $('filters').style.display=[1,3].includes(page)?'flex':'none';
+  $('search').value='';
+  $('type').innerHTML=`<option value="">${n===1?'All issues':'All sources'}</option>`+(n===1?['unmatched','amount_mismatch','duplicate','needs_review']:['sap','tally','bank']).map(t=>`<option value="${t}">${names[t]}</option>`).join('');
+  draw();window.scrollTo(0,0);
+}
+function inspect(k){
+  const id=membership.get(k),g=groups.get(id);
+  function card(key,selected=false){
+    const r=records[key],issue=flagged.get(key);
+    return `<article class="${selected?'selected':''}"><div class="line"><b>${names[r.source]} · ${esc(r.id)}</b><b>${money(r.amount)}</b></div>
+    <small>${r.day} &nbsp; ${esc(r.party)}</small><p>${esc(r.title)}</p><p class="muted">${esc(r.text)}${r.expected!==null?' · Expected cash '+money(r.expected):''}</p>${issue?`<div class="flag">${badge(issue.exception_type)}<p>${esc(issue.note)}</p></div>`:''}</article>`;
+  }
+  $('drawerTitle').textContent=id?'Settlement '+id:'Record details';
+  $('contents').innerHTML=card(k,true)+(g?`<h3 class="dialogtitle">Link evidence · ${g.edges.length}</h3>${g.edges.map(e=>`<article><div class="line"><b>${esc(e.left_id)} → ${esc(e.right_id)}</b><span class="pill neutral">${e.match_type} · ${Math.round(e.confidence*100)}%</span></div><p>${esc(e.reason)}</p></article>`).join('')}<h3 class="dialogtitle">Related entries</h3>${Array.from(g.keys).filter(q=>q!==k).map(q=>card(q)).join('')}`:'<p>No confirmed links in this snapshot.</p>');
+  $('drawer').showModal();$('drawer').scrollTop=0;
+}
+nav.forEach((b,i)=>b.onclick=()=>selectPage(i));
+$('month').onchange=e=>{month=e.target.value;selectPage(page)};
+$('type').onchange=$('search').oninput=()=>{limit=50;draw()};
+$('body').onclick=e=>{
+  const target=e.target.closest('[data-key],[data-section],#more');
+  if(!target)return;
+  if(target.id==='more'){limit+=100;draw()}
+  else if(target.dataset.key)inspect(target.dataset.key);
+  else selectPage(Number(target.dataset.section));
+};
+$('print').onclick=()=>window.print();
+$('close').onclick=()=>$('drawer').close();
+selectPage(0);
+</script>
+</body>
+</html>
