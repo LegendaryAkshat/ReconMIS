@@ -1,0 +1,6 @@
+FROM python:3.12-slim
+WORKDIR /app
+COPY reconmis/ ./reconmis/
+COPY run .
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENTRYPOINT ["python","run"]
