@@ -1,0 +1,7 @@
+**
+!reconmis/
+!reconmis/*.py
+!reconmis/*.html
+!run
+!pyproject.toml
+!README.md

@@ -1,0 +1,35 @@
+# Confidential inputs, local results and recordings
+*.zip
+*.pdf
+*.csv
+*.sqlite*
+*.db*
+*.mp4
+*.webm
+*.json
+*.env
+.env.*
+!.env.example
+/Zenalyst*/
+/1_add_to_candidate_data_folder*/
+/answer_key*/
+/bonus/
+/data/
+/input/
+/output*/
+/results/
+/tmp/
+/private/
+/demo/
+# Python and tooling
+__pycache__/
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.vscode/
+.idea/
+.DS_Store
