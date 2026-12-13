@@ -80,6 +80,12 @@ Without a key, the limited local grammar supports the numbered format, quoted ca
 
 ## Verification
 
+Check an output folder without any answer key. The audit verifies hashes, SQLite integrity, coverage of all cash entries, allocations, signed group differences, export counts, monthly accruals and the book-to-bank calculation. It returns a nonzero status on failure. Financial consistency alone cannot establish whether every pairing is correct.
+
+```sh
+python scripts/audit.py --output output
+```
+
 Run the synthetic tests with the Python standard library. They require no client files or credentials.
 
 ```sh

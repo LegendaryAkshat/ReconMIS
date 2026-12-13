@@ -128,6 +128,14 @@ class Pipeline(unittest.TestCase):
             state = snapshot()
             self.assertEqual(run().returncode, 0)
             self.assertEqual(state, snapshot())
+            audit = [
+                sys.executable,
+                str(ROOT / "scripts/audit.py"),
+                "--output",
+                str(output),
+            ]
+            checked = subprocess.run(audit, capture_output=True, text=True)
+            self.assertEqual(checked.returncode, 0, checked.stderr)
             report = json.loads((output / "mis_summary.json").read_text())["2031-10"]
             self.assertEqual(report["revenue"], 0)
             self.assertEqual(report["expenses"], 1000)
@@ -152,3 +160,7 @@ class Pipeline(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
             self.assertIn("Conflicting rows for B1", bad.stderr)
             self.assertEqual(state, snapshot())
+            (output / "matches.csv").write_text("incomplete")
+            corrupt = subprocess.run(audit, capture_output=True, text=True)
+            self.assertNotEqual(corrupt.returncode, 0)
+            self.assertIn("Checksum failed for matches.csv", corrupt.stderr)
