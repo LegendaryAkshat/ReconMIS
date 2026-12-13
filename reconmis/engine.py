@@ -34,9 +34,11 @@ class Engine:
         self.duplicates = set()
         self.disputed_batches = defaultdict(set)
         self.index = defaultdict(list)
+        self.bank_amounts = defaultdict(list)
         for b in books.bank.values():
             if b.party or b.purpose:
                 self.index[b.party, b.purpose].append(b)
+                self.bank_amounts[b.party, b.purpose, b.cash].append(b)
 
     def flag(self, source, key, issue, note):
         self.flags.setdefault(
@@ -63,13 +65,19 @@ class Engine:
         self.bank_for[v.id].append(b)
         self.link("tally", v.id, b.id, reason, confidence)
 
-    def candidates(self, v):
-        for b in self.index[v.party, v.purpose]:
+    def candidates(self, v, cash=None):
+        pool = (
+            self.index[v.party, v.purpose]
+            if cash is None
+            else self.bank_amounts.get((v.party, v.purpose, cash), ())
+        )
+        number = cheque(v)
+        for b in pool:
             if b.id in self.bank_used or not -4 <= (b.day - v.day).days <= (
-                12 if cheque(v) or cheque(b) else 5
+                12 if number or cheque(b) else 5
             ):
                 continue
-            if cheque(v) and cheque(b) != cheque(v):
+            if number and cheque(b) != number:
                 continue
             yield b
 
@@ -79,12 +87,11 @@ class Engine:
             key = (v.ledger.casefold(), v.cash, v.text.casefold().strip())
             recent = [p for p in prior[key] if (v.day - p.day).days <= 3]
             # Two equal instalments can form a single confirmed bank deposit.
-            combined = recent and any(b.cash == 2 * v.cash for b in self.candidates(v))
+            combined = recent and any(self.candidates(v, 2 * v.cash))
             if (
                 recent
                 and not combined
-                and len([b for b in self.candidates(v) if b.cash == v.cash])
-                <= len(recent)
+                and sum(1 for _ in self.candidates(v, v.cash)) <= len(recent)
             ):
                 self.duplicates.add(v.id)
                 self.flag(
@@ -138,7 +145,7 @@ class Engine:
         for v in vouchers:
             if self.bank_for[v.id]:
                 continue
-            for b in self.candidates(v):
+            for b in self.candidates(v, None if allow_difference else v.cash):
                 if require_reference and not set(v.refs).intersection(b.refs):
                     continue
                 if b.cash == v.cash or (
@@ -296,13 +303,18 @@ class Engine:
 
     def allocate_party(self, invoices, vouchers):
         remaining = {i.id: self.result.expected[i.id] for i in invoices}
+        by_reference = defaultdict(list)
+        by_amount = defaultdict(list)
+        for invoice in invoices:
+            by_reference[invoice.ref].append(invoice)
+            by_amount[remaining[invoice.id]].append(invoice)
         done = set()
         rates = self.result.rates
 
-        def eligible(v):
+        def eligible(v, pool=invoices):
             return [
                 i
-                for i in invoices
+                for i in pool
                 if i.day <= v.day
                 and remaining[i.id] > 0
                 and (
@@ -334,14 +346,14 @@ class Engine:
 
         # Reserve the strongest evidence before considering reference-free sums.
         for v in vouchers:
-            items = [i for i in eligible(v) if i.ref in v.refs]
+            items = eligible(v, (i for ref in v.refs for i in by_reference[ref]))
             if items and sum(remaining[i.id] for i in items) == v.amount:
                 allocate(v, items, "Voucher references and settlement total agree", 1)
         for v in vouchers:
             if v.id in done:
                 continue
-            items = eligible(v)
-            same = [i for i in items if remaining[i.id] == v.amount]
+            # Only whole invoices have been consumed at this point.
+            same = eligible(v, by_amount.get(v.amount, ()))
             if len(same) > 1:
                 confirmed = [i for i in same if i.ref in bank_refs(v)]
                 if len(confirmed) == 1:
@@ -357,6 +369,7 @@ class Engine:
                     v, same, "Unique party and net settlement on or after posting", 0.96
                 )
             elif not same and "part payment" not in v.text.lower():
+                items = eligible(v)
                 try:
                     options = list(
                         subsets(((i.id, remaining[i.id]) for i in items), v.amount)
