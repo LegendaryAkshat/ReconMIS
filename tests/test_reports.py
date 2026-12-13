@@ -1,8 +1,10 @@
 import unittest
 from datetime import timedelta
+
+from test_engine import books, credit, receipt, sale
+
 from reconmis.engine import Engine
-from reconmis.mis import report, bridge
-from test_engine import sale, receipt, credit, books
+from reconmis.mis import bridge, report
 
 
 class Statements(unittest.TestCase):

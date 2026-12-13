@@ -32,6 +32,7 @@ class Engine:
         self.bank_used = set()
         self.bank_for = defaultdict(list)
         self.duplicates = set()
+        self.disputed_batches = defaultdict(set)
         self.index = defaultdict(list)
         for b in books.bank.values():
             if b.party or b.purpose:
@@ -185,9 +186,15 @@ class Engine:
                         subsets(pool, b.amount, tolerance=min(10000, b.amount // 100))
                     )
             except OverflowError:
+                for vid, _ in pool:
+                    self.disputed_batches[vid].add(bid)
                 continue
             if len(solutions) == 1:
                 plans[bid] = solutions[0]
+            elif solutions:
+                for group in solutions:
+                    for vid in group:
+                        self.disputed_batches[vid].add(bid)
         counts = defaultdict(int)
         for group in plans.values():
             for k in group:
@@ -212,6 +219,9 @@ class Engine:
                         reason,
                         0.95 if total == b.amount else 0.85,
                     )
+            else:
+                for vid in group:
+                    self.disputed_batches[vid].add(bid)
 
     def bank_pass(self):
         self.deduplicate()
@@ -228,7 +238,11 @@ class Engine:
         for v in active:
             if self.bank_for[v.id]:
                 continue
-            candidates = [b.id for b in self.candidates(v) if b.cash == v.cash]
+            candidates = [
+                b.id
+                for b in self.candidates(v)
+                if b.cash == v.cash or b.id in self.disputed_batches[v.id]
+            ]
             if candidates:
                 ambiguous.update(candidates)
                 self.flag(

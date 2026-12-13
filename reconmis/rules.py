@@ -3,6 +3,7 @@
 import json
 import re
 import sqlite3
+from collections import defaultdict
 from contextlib import closing
 from decimal import Decimal
 
@@ -215,10 +216,12 @@ def activity(name):
     return "unknown"
 
 
-def format_ref(ref, template):
+def format_ref(ref, template, years=None):
     prefix, n, year = reference_tokens(ref)
     if not n:
         return ref if template else ""
+    if not year and years and len(years) == 1:
+        year = next(iter(years))
     return template.format(prefix=prefix, number=n, year=year or "", raw=ref).rstrip(
         "/-"
     )
@@ -228,6 +231,11 @@ def execute(books, result, plan):
     import calendar
 
     master = {i.party: i for i in books.sap.values()}
+    years = defaultdict(set)
+    for i in books.sap.values():
+        prefix, _, year = reference_tokens(i.ref)
+        if year:
+            years[i.party, prefix].add(year)
     exceptions = {
         (r["source"], r["record_id"]): r["exception_type"] for r in result.exceptions
     }
@@ -249,7 +257,19 @@ def execute(books, result, plan):
             refs = ([r.ref] if r.ref else []) if sap else r.refs
             template = "customer" if customer else "vendor"
             formatted = sorted(
-                set(filter(None, (format_ref(ref, plan[template]) for ref in refs)))
+                set(
+                    filter(
+                        None,
+                        (
+                            format_ref(
+                                ref,
+                                plan[template],
+                                years[r.party, reference_tokens(ref)[0]],
+                            )
+                            for ref in refs
+                        ),
+                    )
+                )
             )
             text = (
                 name + " " + r.ref if sap else " ".join([r.ledger, r.text, r.bank_ref])

@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import hashlib
 import json
 import sqlite3
 import sys
@@ -9,12 +10,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
-from .engine import Engine
-from .dashboard import render
 from .compiler import compile_rules
-from .rules import HEADER, execute, store_records
+from .dashboard import render
+from .engine import Engine
 from .ledger import load
 from .mis import bridge, report
+from .rules import HEADER, execute, store_records
 from .storage import persist
 
 MATCHES = (
@@ -38,6 +39,30 @@ def write_json(path, obj):
         encoding="utf8",
         newline="\n",
     )
+
+
+def publish(stage, output, compiled):
+    """Publish only complete snapshots. Retain an old bonus export on a core-only run."""
+
+    def digest(path):
+        with path.open("rb") as f:
+            return hashlib.file_digest(f, "sha256").hexdigest()
+
+    manifest = {
+        "plan": compiled[0] if compiled else None,
+        "sha256": {p.name: digest(p) for p in sorted(stage.iterdir())},
+    }
+    write_json(stage / "manifest.json", manifest)
+    old = output / "standard_records.csv"
+    if not compiled and old.is_file() and (output / "reconmis.sqlite3").is_file():
+        history = output / "history"
+        history.mkdir(exist_ok=True)
+        archive = history / f"standard_records-{digest(old)}.csv"
+        old.replace(archive)
+        print(f"Previous bonus export moved to {archive}.")
+    # A reader can verify all hashes against the manifest, replaced last.
+    for name in [*manifest["sha256"], "manifest.json"]:
+        (stage / name).replace(output / name)
 
 
 def run(folder: Path, output: Path, compiled=None):
@@ -65,8 +90,7 @@ def run(folder: Path, output: Path, compiled=None):
             write_csv(stage / "standard_records.csv", HEADER, (row for row, _ in rows))
             store_records(stage / "reconmis.sqlite3", version, plan, rows)
             print(f"Standardized {len(rows)} records under plan {version[:12]}.")
-        for p in sorted(stage.iterdir()):
-            p.replace(output / p.name)
+        publish(stage, output, compiled)
     for w in books.warnings:
         print(f"Warning: {w}", file=sys.stderr)
     print(

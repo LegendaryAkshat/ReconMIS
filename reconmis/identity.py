@@ -68,15 +68,16 @@ def reference_tokens(ref):
 
 class Directory:
     def __init__(self, invoices):
-        self.master = {i.party: (i.incoming, words(i.name)) for i in invoices}
+        self.master = {}
+        self.resolve = lru_cache(maxsize=4096)(self._resolve)
         self.numbers = defaultdict(list)
         for i in invoices:
+            self.master[i.party] = i.incoming, words(i.name)
             prefix, number, fy = reference_tokens(i.ref)
             if number:
                 self.numbers[i.party, number].append((prefix, fy, i.ref))
 
-    @lru_cache(maxsize=4096)
-    def resolve(self, alias, incoming):
+    def _resolve(self, alias, incoming):
         key = words(alias)
         ranked = sorted(
             (

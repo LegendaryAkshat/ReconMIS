@@ -6,10 +6,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from reconmis.compiler import compile_rules
+from test_engine import books, sale
+
+from reconmis.compiler import compile_rules, offline
 from reconmis.engine import Engine
 from reconmis.rules import execute, validate
-from test_engine import books, sale
 
 
 def plan():
@@ -31,6 +32,28 @@ def plan():
 
 
 class Policies(unittest.TestCase):
+    def test_local_policy_edit(self):
+        text = """1. One record each. Use the posting or transaction date.
+2. Direction. Use cash direction.
+3. Amount. Use the net amount.
+4. Party. Use the master.
+5. Category. Sales invoices are "Project billings".
+6. Reference. Customer invoices: AR# followed by the number.
+Vendor bills: prefix-number. Separate them with "|".
+7. Flags.
+- "review" when the amount is at least 1,000.
+"""
+        data = books([sale("82", 100000)], [], [])
+        result = Engine(data).run()
+        policy = validate(offline(text))
+        row, _ = next(execute(data, result, policy))
+        self.assertEqual(
+            (row["category"], row["reference"], row["flags"]),
+            ("Project billings", "AR#82", "review"),
+        )
+        changed = validate(offline(text.replace("1,000", "1,100")))
+        self.assertFalse(next(execute(data, result, changed))[0]["flags"])
+
     def test_declared_threshold_and_templates(self):
         data = books([sale("812", 100000)], [], [])
         r = Engine(data).run()

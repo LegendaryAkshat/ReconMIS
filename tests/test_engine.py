@@ -27,6 +27,19 @@ def books(invoices, vouchers, bank):
 
 
 class Reconciliation(unittest.TestCase):
+    def test_ambiguous_batches_do_not_consume_records(self):
+        data = books(
+            [sale("1", 100000)],
+            [receipt(str(k), n) for k, n in enumerate([11000, 49000, 20000, 40000])],
+            [credit("b", 60000)],
+        )
+        result = Engine(data).run()
+        self.assertEqual(len(result.exceptions), 5)
+        self.assertTrue(
+            all(e["exception_type"] == "needs_review" for e in result.exceptions)
+        )
+        self.assertFalse(result.links)
+
     def test_half_even(self):
         self.assertEqual(expected(sale("1", 12500), 200), 12300)
         self.assertEqual(expected(sale("2", 17500), 200), 17100)
