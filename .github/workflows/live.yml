@@ -17,8 +17,8 @@ jobs:
           python-version: '3.12'
       - name: Start an isolated model server on the runner
         run: |
-          docker run -d --name inference -p 127.0.0.1:11434:11434 ollama/ollama
-          curl --fail --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:11434/api/version
+          docker run -d --name inference -p 127.0.0.1:11434:11434 ollama/ollama@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06
+          curl -fsS --max-time 5 --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:11434/api/version
           docker exec inference ollama pull "$RECONMIS_MODEL" > "$RUNNER_TEMP/pull.log" 2>&1 || {
             tail -c 800 "$RUNNER_TEMP/pull.log"
             exit 1
@@ -29,6 +29,9 @@ jobs:
           RECONMIS_API_BASE: http://127.0.0.1:11434/v1
           OPENAI_API_KEY: ollama
         run: python tests/october.py --live
-      - name: Show inference requests
+      - name: Verify exactly one real completion across two runs
         if: always()
-        run: docker logs inference 2>&1 | grep '/v1/chat/completions' || true
+        run: |
+          docker logs inference > "$RUNNER_TEMP/inference.log" 2>&1
+          grep '/v1/chat/completions' "$RUNNER_TEMP/inference.log" || tail -n 15 "$RUNNER_TEMP/inference.log"
+          test "$(grep -c '/v1/chat/completions' "$RUNNER_TEMP/inference.log")" = 1
