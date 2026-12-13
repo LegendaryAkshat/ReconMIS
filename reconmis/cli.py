@@ -10,6 +10,8 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 
 from .engine import Engine
+from .compiler import compile_rules
+from .rules import HEADER, execute, store_records
 from .ledger import load
 from .mis import bridge, report
 from .storage import persist
@@ -37,7 +39,7 @@ def write_json(path, obj):
     )
 
 
-def run(folder: Path, output: Path):
+def run(folder: Path, output: Path, compiled=None):
     started = perf_counter()
     books = load(folder)
     print(
@@ -55,6 +57,12 @@ def run(folder: Path, output: Path):
         write_json(stage / "mis_summary.json", summary)
         write_json(stage / "bank_bridge.json", checks)
         persist(stage / "reconmis.sqlite3", books, result, summary)
+        if compiled:
+            version, plan = compiled
+            rows = list(execute(books, result, plan))
+            write_csv(stage / "standard_records.csv", HEADER, (row for row, _ in rows))
+            store_records(stage / "reconmis.sqlite3", version, plan, rows)
+            print(f"Standardized {len(rows)} records under plan {version[:12]}.")
         for p in sorted(stage.iterdir()):
             p.replace(output / p.name)
     for w in books.warnings:
@@ -86,8 +94,32 @@ def main():
         required=True,
         help="Directory for generated reports and audit database",
     )
+    parser.add_argument(
+        "--rules", type=Path, help="English policy to compile and apply"
+    )
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="Disable the model and use the limited local grammar",
+    )
+    parser.add_argument(
+        "--compile-only",
+        action="store_true",
+        help="Save a rule plan for review and stop",
+    )
+    parser.add_argument(
+        "--plan", type=Path, help="Use a reviewed plan matching --rules"
+    )
     args = parser.parse_args()
+    if (args.compile_only or args.plan) and not args.rules:
+        parser.error("--compile-only and --plan require --rules")
     try:
-        run(args.input, args.output)
+        compiled = (
+            compile_rules(args.rules, args.output, args.offline, args.plan)
+            if args.rules
+            else None
+        )
+        if not args.compile_only:
+            run(args.input, args.output, compiled)
     except (OSError, ValueError, KeyError, csv.Error, sqlite3.Error) as exc:
         parser.exit(1, f"ReconMIS: {exc}\n")
