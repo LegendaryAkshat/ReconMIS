@@ -3,12 +3,19 @@ import json
 import os
 import tempfile
 import unittest
+from dataclasses import replace
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
 from test_engine import books, sale
 
-from reconmis.compiler import compile_rules, local_conditions, offline
+from reconmis.compiler import (
+    compile_condition,
+    compile_rules,
+    local_conditions,
+    offline,
+)
 from reconmis.engine import Engine
 from reconmis.rules import execute, validate
 
@@ -32,6 +39,32 @@ def plan():
 
 
 class Policies(unittest.TestCase):
+    def test_calendar_phrases_and_leap_year(self):
+        p = plan()
+        p["flags"] = [
+            dict(
+                label="close",
+                when=[compile_condition("txn_date", "contains", "last day of month")],
+            )
+        ]
+        self.assertEqual(p["flags"][0]["when"], [["month_end", "=", True]])
+        for day, expected in (
+            ("2027-02-28", "close"),
+            ("2028-02-28", ""),
+            ("2028-02-29", "close"),
+            ("2026-09-30", "close"),
+            ("2026-10-30", ""),
+            ("2026-10-31", "close"),
+        ):
+            with self.subTest(day=day):
+                invoice = replace(sale("1", 250000), day=date.fromisoformat(day))
+                data = books([invoice], [], [])
+                row, _ = next(execute(data, Engine(data).run(), validate(p)))
+                self.assertEqual(row["flags"], expected)
+        p["flags"][0]["when"] = [["txn_date", "contains", "final business day"]]
+        with self.assertRaisesRegex(ValueError, "calendar condition"):
+            validate(p)
+
     def test_compound_thresholds_and_units(self):
         self.assertEqual(
             local_conditions(
@@ -112,6 +145,13 @@ Vendor bills: prefix-number. Separate them with "|".
             rule["when"] = [
                 dict(field=f, operator=op, value=value) for f, op, value in rule["when"]
             ]
+        transport["flags"][1]["when"] = [
+            dict(
+                field="txn_date",
+                operator="contains",
+                value="last calendar day of the month",
+            )
+        ]
         response = json.dumps(
             {"choices": [{"message": {"content": json.dumps(transport)}}]}
         ).encode()

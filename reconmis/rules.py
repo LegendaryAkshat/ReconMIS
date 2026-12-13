@@ -152,6 +152,11 @@ def validate(plan):
                     and all(type(v) in types for v in values),
                     f"Wrong type in {condition}",
                 )
+                if field == "txn_date":
+                    require(
+                        all(re.fullmatch(r"[0-9-]+", v) for v in values),
+                        "Date comparisons require ISO date text or a supported calendar condition",
+                    )
                 if op == "=":
                     require(
                         equality.setdefault(field, value) == value,
