@@ -412,10 +412,13 @@ def exercise(root, count, seed, image=None, live=False):
     case.generate(count)
     case.save(source, live)
     if image:
+        # On Linux, give the host user ownership of the plan cache and exports.
+        owner = ["--user", f"{os.getuid()}:{os.getgid()}"] if os.name == "posix" else []
         cmd = [
             "docker",
             "run",
             "--rm",
+            *owner,
             "--network=none",
             "--read-only",
             "-v",

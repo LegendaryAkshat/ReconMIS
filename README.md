@@ -105,7 +105,7 @@ From a POSIX shell with Docker, create the output directory and run
 ```sh
 docker build -t reconmis .
 mkdir -p output
-docker run --rm -v "$PWD/data:/input:ro" -v "$PWD/output:/output" reconmis --input /input --output /output
+docker run --rm --user "$(id -u):$(id -g)" --read-only --network=none -v "$PWD/data:/input:ro" -v "$PWD/output:/output" reconmis --input /input --output /output
 ```
 
 The image contains application files only. For system design and scaling, see [the one-page design note](docs/DESIGN.md). For a code walkthrough and modification exercises, see [the review guide](docs/REVIEW.md).
