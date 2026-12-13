@@ -122,6 +122,13 @@ class Directory:
         is_bank = m.kind == "Bank"
         # Do not treat "TDS deducted" in customer narrations as a tax deposit.
         purpose_text = (m.text if is_bank else m.ledger).upper()
+        if is_bank:
+            # Withholding annotations describe settlement terms, not a tax deposit.
+            purpose_text = re.sub(
+                r"\b(?:(?:LESS|NET OF|AFTER) TDS|TDS (?:DEDUCTED|WITHHELD))\b",
+                "",
+                purpose_text,
+            )
         m.purpose = next(
             (label for label, regex in PURPOSES if re.search(regex, purpose_text)), ""
         )
@@ -132,7 +139,7 @@ class Directory:
             alias = re.sub(
                 r"^(?:RTGS|NEFT|IMPS|CHQ|CLG)\s+(?:PAID|CR|DR)-\w+-",
                 "",
-                m.text,
+                purpose_text,
                 flags=re.I,
             )
             alias = re.split(r"\s+(?=\S*\d)", alias)[0]

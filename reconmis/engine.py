@@ -132,13 +132,15 @@ class Engine:
                         0.97 if len(lines) > 1 else 1,
                     )
 
-    def singles(self, vouchers, allow_difference=False):
+    def singles(self, vouchers, allow_difference=False, require_reference=False):
         choices = defaultdict(list)
         owners = defaultdict(list)
         for v in vouchers:
             if self.bank_for[v.id]:
                 continue
             for b in self.candidates(v):
+                if require_reference and not set(v.refs).intersection(b.refs):
+                    continue
                 if b.cash == v.cash or (
                     allow_difference
                     and (
@@ -161,6 +163,7 @@ class Engine:
                     b,
                     why
                     + ", equal signed amounts"
+                    + (", shared invoice reference" if require_reference else "")
                     + (f", cheque {cheque(v)}" if cheque(v) else ""),
                 )
             else:
@@ -231,6 +234,7 @@ class Engine:
             for v in self.books.tally.values()
             if v.id not in self.duplicates and not self.bank_for[v.id]
         ]
+        self.singles(active, require_reference=True)
         self.singles(active)
         self.batches(active)
         self.singles(active, allow_difference=True)
@@ -307,6 +311,13 @@ class Engine:
                 )
             ]
 
+        def bank_refs(v):
+            lines = self.bank_for[v.id]
+            # Do not assign the references of a whole batch to one voucher.
+            if len(lines) == 1 and lines[0].cash == v.cash:
+                return lines[0].refs
+            return ()
+
         def allocate(v, items, why, confidence, partial=False):
             for i in items:
                 amount = v.amount if partial else remaining[i.id]
@@ -331,6 +342,16 @@ class Engine:
                 continue
             items = eligible(v)
             same = [i for i in items if remaining[i.id] == v.amount]
+            if len(same) > 1:
+                confirmed = [i for i in same if i.ref in bank_refs(v)]
+                if len(confirmed) == 1:
+                    allocate(
+                        v,
+                        confirmed,
+                        "Statement reference resolves equal invoice settlements",
+                        0.97,
+                    )
+                    continue
             if len(same) == 1:
                 allocate(
                     v, same, "Unique party and net settlement on or after posting", 0.96
@@ -394,11 +415,18 @@ class Engine:
                 continue
             items = eligible(v)
             refs = set(v.refs)
-            if len(self.bank_for[v.id]) == 1:
-                refs.update(self.bank_for[v.id][0].refs)
+            refs.update(bank_refs(v))
             candidates = [
-                i for i in items if i.ref in refs and v.amount < remaining[i.id]
+                i for i in items if i.ref in refs and v.amount <= remaining[i.id]
             ]
+            if len(candidates) == 1 and remaining[candidates[0].id] == v.amount:
+                allocate(
+                    v,
+                    candidates,
+                    "Reference and final outstanding instalment agree",
+                    0.97,
+                )
+                continue
             partial = "part" in v.text.lower() or any(
                 "PART" in b.text.upper() for b in self.bank_for[v.id]
             )
