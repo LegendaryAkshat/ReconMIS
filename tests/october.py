@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FIRST = date(2026, 10, 1)
-OPENING = 800_000_00
+OPENING = 80_000_000
 HEADERS = {
     "sap": "Posting Date,Document No,Document Type,Customer/Vendor ID,Customer/Vendor Name,Reference,Net Amount,GST Amount,Gross Amount,Due Date",
     "tally": "Date,Voucher Type,Voucher No,Party Ledger,Narration,Debit,Credit",
@@ -450,8 +450,17 @@ def exercise(root, count, seed, image=None, live=False):
             "Live mode requires a configured model endpoint and OPENAI_API_KEY"
         )
     cmd += ["--rules", rules] + ([] if live else ["--offline"])
-    subprocess.run(cmd, check=True)
-    case.verify(output, live)
+    try:
+        subprocess.run(cmd, check=True)
+        case.verify(output, live)
+    finally:
+        if live:
+            for file in (output / "plans").glob("*.json"):
+                print(
+                    "Synthetic policy result",
+                    json.loads(file.read_text(encoding="utf8"))["plan"],
+                    flush=True,
+                )
     before = (output / "standard_records.csv").read_bytes()
     subprocess.run(cmd, check=True)
     if before != (output / "standard_records.csv").read_bytes():

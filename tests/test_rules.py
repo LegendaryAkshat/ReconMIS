@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from test_engine import books, sale
 
-from reconmis.compiler import compile_rules, offline
+from reconmis.compiler import compile_rules, local_conditions, offline
 from reconmis.engine import Engine
 from reconmis.rules import execute, validate
 
@@ -32,6 +32,32 @@ def plan():
 
 
 class Policies(unittest.TestCase):
+    def test_compound_thresholds_and_units(self):
+        self.assertEqual(
+            local_conditions(
+                "on a bank debit when amount is greater than or equal to 1.25 lakh"
+            ),
+            [
+                ["amount", ">=", 125000],
+                ["source", "=", "bank"],
+                ["direction", "=", "out"],
+            ],
+        )
+        self.assertEqual(
+            local_conditions("for tally debits if the amount is under 2 crores"),
+            [
+                ["amount", "<", 20000000],
+                ["source", "=", "tally"],
+                ["direction", "=", "in"],
+            ],
+        )
+        self.assertEqual(
+            local_conditions("for weekend cheque payments"),
+            [["cheque", "=", True], ["direction", "=", "out"], ["weekend", "=", True]],
+        )
+        self.assertFalse(local_conditions("if amount is above 50 or on a weekend"))
+        self.assertFalse(local_conditions("if amount is at least 10 and below 20"))
+
     def test_local_policy_edit(self):
         text = """1. One record each. Use the posting or transaction date.
 2. Direction. Use cash direction.
@@ -81,8 +107,13 @@ Vendor bills: prefix-number. Separate them with "|".
     @patch.dict(os.environ, {"OPENAI_API_KEY": "unused-test-key"})
     @patch("urllib.request.urlopen")
     def test_single_compile_and_invalidation(self, http):
+        transport = plan()
+        for rule in transport["categories"] + transport["flags"]:
+            rule["when"] = [
+                dict(field=f, operator=op, value=value) for f, op, value in rule["when"]
+            ]
         response = json.dumps(
-            {"choices": [{"message": {"content": json.dumps(plan())}}]}
+            {"choices": [{"message": {"content": json.dumps(transport)}}]}
         ).encode()
         http.side_effect = lambda *a, **kw: io.BytesIO(response)
         with tempfile.TemporaryDirectory() as root:
@@ -90,6 +121,9 @@ Vendor bills: prefix-number. Separate them with "|".
             path = d / "policy.md"
             path.write_text("Classify all sales as Trading")
             first = compile_rules(path, d)
+            self.assertEqual(first[1], plan())
+            request = json.loads(http.call_args.args[0].data)
+            self.assertTrue(request["response_format"]["json_schema"]["strict"])
             reviewed = next((d / "plans").glob("*.json"))
             self.assertEqual(first, compile_rules(path, d))
             self.assertEqual(http.call_count, 1)
