@@ -46,7 +46,7 @@ Use a dedicated output folder with one writer. Close open exports before rerunni
 
 1. **Resolve identity.** Normalize company suffixes, common abbreviations and bank transfer prefixes. Compare trading names against SAP by direction, then check the other direction for a possible wrong-side posting. A weak score or a close tie leaves the party unresolved. Extract references only from same-party SAP candidates. A reference alone cannot close an invoice.
 2. **Estimate deductions.** For each party, count unambiguous single-invoice settlements at 0, 0.1, 1, 2, 5 and 10 percent. With no unique winner, start with 2 percent for sales or 0.1 percent for purchases. Expected cash equals gross less TDS on net rounded to the nearest whole rupee, ties to even. These rates describe the settlement model for this dataset.
-3. **Match the bank.** Check repeated vouchers within three days against bank evidence. Exclude the later duplicate from matching while retaining it in the book balance. Match a monthly journal to its same-purpose lines only when the total agrees. Then accept mutually unique signed amounts for a party or purpose, from four days before to five days after posting, extended to twelve days after for cheques. An explicit cheque number must agree.
+3. **Match the bank.** Check repeated vouchers within three days against bank evidence. Exclude the later duplicate from matching while retaining it in the book balance. Match a monthly journal to its same-purpose lines only when the total agrees. Prioritize shared invoice references when the same party makes several equal payments. Then accept mutually unique signed amounts for a party or purpose, from four days before to five days after posting, extended to twelve days after for cheques. An explicit cheque number must agree.
 4. **Resolve batches and variances.** A unique sum of two to six open vouchers can explain one deposit. Limit each search to 50,000 combinations. Check small cash differences up to the lesser of ₹100 and 1%, and equal amounts posted to opposite sides. Report a discrepancy on Tally. For a short batch credit, flag the lowest voucher ID once and name all affected vouchers in the note.
 5. **Allocate invoices.** Reserve exact references whose settlement amounts agree. Then try a unique adjusted amount, a unique same-party sum, or a corroborating bank amount for a mistyped voucher. Only posted invoices qualify. Pair two instalments up to 90 days apart. A remaining marked part payment can use a unique reference or a unique 30–70% fraction in ten-point increments within ₹50. Unresolved allocations go to review. Unpaid invoices stay open.
 6. **Group and explain.** Connected records share one match ID. A link may coexist with an amount exception. Confidence describes rule strength and has no statistical calibration. Review cases remain unallocated. Group IDs are local to a snapshot.
@@ -66,7 +66,7 @@ To run the local numbered-policy grammar with the supplied rules, use
 python run --input data --output output --rules data/bonus/rules_sample.md --offline
 ```
 
-For a new English policy, set **`OPENAI_API_KEY`** in the process environment and omit `--offline`. Optional `RECONMIS_MODEL` and `RECONMIS_API_BASE` select a compatible JSON chat-completions endpoint. See [.env.example](.env.example). No dotenv file is loaded automatically. The request contains the policy text and field definitions. Ledger rows stay local. Only use a provider authorized to receive the policy.
+For a new English policy, set **`OPENAI_API_KEY`** in the process environment and omit `--offline`. Optional `RECONMIS_MODEL` and `RECONMIS_API_BASE` select a chat-completions endpoint supporting structured outputs with `json_schema`. See [.env.example](.env.example). No dotenv file is loaded automatically. The request contains the policy text and field definitions. Ledger rows stay local. Only use a provider authorized to receive the policy.
 
 ```sh
 run --input data --output output --rules policy.md
@@ -76,7 +76,7 @@ run --input data --output output --rules policy.md
 
 The plan defines the SAP amount basis, reference templates, ordered category rules and cumulative flags. Each rule contains a label and a list of conditions that must all hold. The first matching category wins. Flags are deduplicated, sorted and joined with semicolons. An unresolved issue, unknown operator, invalid placeholder or identical predicates assigning different categories requires review. Model output cannot run Python or SQL. SQLite stores the applied plan and zero-based rule positions for each record.
 
-Without a key, the limited local grammar supports the numbered format, quoted category labels, reference templates, numeric thresholds, missing references, cheques, weekends and multiple references. Use the model or a reviewed plan for other wording. Ambiguity checks cannot detect every semantic conflict. Inspect overlapping rules and novel vendor classifications.
+Without a key, the limited local grammar supports the numbered format, quoted category labels, reference templates, numeric thresholds (including lakh and crore), bank and Tally debit or credit qualifiers, missing references, cheques, weekends, month end and multiple references. Use the model or a reviewed plan for other wording. Ambiguity checks cannot detect every semantic conflict. Inspect overlapping rules and novel vendor classifications.
 
 ## Verification
 
@@ -98,6 +98,16 @@ The optional independent comparator uses an external key folder. It checks unord
 python scripts/evaluate.py --key data/answer_key_july --output output --bonus data/bonus/expected_july_standard_records.csv
 ```
 
+## Synthetic October checks
+
+`tests/october.py` generates fictional economic events and independently derives the expected links, exception types, MIS and standardized rows before checking the CLI. It uses a temporary directory, has no access requirement for client data and never reads the supplied key. The count controls randomly priced invoices. Additional cases include equal payments in reverse order, a three-part opening receivable, batches, a journal with an unbooked charge, an amount shortfall, a duplicate and a cheque.
+
+```sh
+python tests/october.py --seed 7341 --count 5000
+```
+
+The push workflow builds the Docker image and runs the synthetic checks with networking disabled. For a real model call, run **Live policy integration** manually from GitHub Actions. That workflow starts Ollama on the runner, loads Qwen3 4B Instruct, compiles an independent English policy, checks the output and verifies that the cached replay makes no additional requests. No repository secret is required. To use a different configured provider locally, run `python tests/october.py --live` with the environment variables described above. This sends only the synthetic policy and compiler instructions.
+
 ## Optional container
 
 From a POSIX shell with Docker, create the output directory and run
@@ -106,6 +116,7 @@ From a POSIX shell with Docker, create the output directory and run
 docker build -t reconmis .
 mkdir -p output
 docker run --rm --user "$(id -u):$(id -g)" --read-only --network=none -v "$PWD/data:/input:ro" -v "$PWD/output:/output" reconmis --input /input --output /output
+python tests/october.py --image reconmis
 ```
 
 The image contains application files only. For system design and scaling, see [the one-page design note](docs/DESIGN.md). For a code walkthrough and modification exercises, see [the review guide](docs/REVIEW.md).
