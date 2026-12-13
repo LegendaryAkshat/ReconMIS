@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reconmis"
+version = "1.0.0"
+description = "Trace invoices to cash and reconcile monthly bank and book balances"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+run = "reconmis.cli:main"
+
+[tool.setuptools]
+packages = ["reconmis"]
+
+[tool.setuptools.package-data]
+reconmis = ["*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

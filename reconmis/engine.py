@@ -77,9 +77,14 @@ class Engine:
         for v in self.books.tally.values():
             key = (v.ledger.casefold(), v.cash, v.text.casefold().strip())
             recent = [p for p in prior[key] if (v.day - p.day).days <= 3]
-            if recent and len(
-                [b for b in self.candidates(v) if b.cash == v.cash]
-            ) <= len(recent):
+            # Two equal instalments can form a single confirmed bank deposit.
+            combined = recent and any(b.cash == 2 * v.cash for b in self.candidates(v))
+            if (
+                recent
+                and not combined
+                and len([b for b in self.candidates(v) if b.cash == v.cash])
+                <= len(recent)
+            ):
                 self.duplicates.add(v.id)
                 self.flag(
                     "tally",

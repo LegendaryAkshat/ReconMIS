@@ -1,0 +1,4 @@
+#!/usr/bin/env python3
+from reconmis.cli import main
+
+main()
